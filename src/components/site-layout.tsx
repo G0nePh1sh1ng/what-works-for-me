@@ -3,11 +3,11 @@ import Link from "next/link";
 export function SiteHeader() {
   return (
     <header className="site-header">
-      <Link aria-label="Rep Ledger home" className="brand" href="/">
+      <Link aria-label="Plateau Radar home" className="brand" href="/">
         <span aria-hidden="true" className="brand-mark">
           R
         </span>
-        <span>REP LEDGER</span>
+        <span>PLATEAU RADAR</span>
       </Link>
       <nav aria-label="Main navigation" className="nav-links">
         <Link className="optional-link" href="/dashboard">

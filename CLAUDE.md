@@ -1,5 +1,13 @@
 # Project guide
 
+## Product direction
+
+Plateau Radar is an insight concept for per-lift trends, potential plateau and
+fatigue signals, and exploratory PR predictions. This repository is scaffolding
+only; do not implement detection or predictions until explicitly requested.
+Show evidence, assumptions, and uncertainty; do not present heuristic signals as
+medical advice or definitive diagnoses.
+
 ## Stack and commands
 
 - Next.js App Router, React, strict TypeScript, Tailwind CSS, pnpm

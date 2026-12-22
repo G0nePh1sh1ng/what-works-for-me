@@ -10,14 +10,15 @@ export default function Home() {
       <main className="page-width">
         <section className="hero">
           <div>
-            <p className="eyebrow">A thoughtful starting point</p>
+            <p className="eyebrow">See the trend behind the last set</p>
             <h1>
-              Make your training data <span>mean more.</span>
+              Every lift tells a story. <span>Find the signal.</span>
             </h1>
             <p className="hero-copy">
-              Rep Ledger is a clean, privacy-first starter for building useful tools
-              around your Hevy training history. Start with a working demo, then connect
-              an account when your integration is ready.
+              Plateau Radar is an insight concept for per-lift trends, possible plateaus
+              and fatigue patterns, and exploratory PR predictions. Insights would show
+              their evidence and uncertainty; this scaffold does not analyze real
+              training data.
             </p>
             <div className="action-row">
               <Link className="button" href="/dashboard">
@@ -31,7 +32,7 @@ export default function Home() {
               className="muted-copy"
               style={{ marginTop: "1rem", fontSize: "0.75rem" }}
             >
-              Demo data is local and fictional. No account is needed to explore.
+              Fictional demo data only. No account is needed to explore.
             </p>
           </div>
 
@@ -40,7 +41,7 @@ export default function Home() {
             className="preview-card"
           >
             <div className="preview-topline">
-              <p className="preview-title">Training overview</p>
+              <p className="preview-title">Lift trend preview</p>
               <span className="tag tag-live">
                 <span aria-hidden="true" className="tag-dot" />
                 SAMPLE DATA
@@ -73,29 +74,29 @@ export default function Home() {
           </aside>
         </section>
 
-        <section aria-label="Starter features" className="feature-strip">
+        <section aria-label="Plateau Radar concept" className="feature-strip">
           <article className="feature">
-            <p className="eyebrow">01 / Analyze</p>
-            <h2>Small, tested training metrics</h2>
+            <p className="eyebrow">01 / Trend</p>
+            <h2>Follow each lift over time</h2>
             <p>
-              Start with estimated 1RM, working volume, and sets by muscle. Extend the
-              analytics without coupling them to the UI.
+              A planned per-lift view helps make changes in training performance easier
+              to spot.
             </p>
           </article>
           <article className="feature">
-            <p className="eyebrow">02 / Connect</p>
-            <h2>Keep secrets on the server</h2>
+            <p className="eyebrow">02 / Notice</p>
+            <h2>Explore plateaus and fatigue</h2>
             <p>
-              OAuth configuration and encrypted session handling stay on the server. The
-              browser never receives an access token.
+              Potential patterns should be presented as signals to investigate, not a
+              diagnosis or a coaching verdict.
             </p>
           </article>
           <article className="feature">
-            <p className="eyebrow">03 / Build</p>
-            <h2>Designed for your next idea</h2>
+            <p className="eyebrow">03 / Estimate</p>
+            <h2>See possible PR trajectories</h2>
             <p>
-              App Router, strict TypeScript, responsive states, tests, and CI are ready
-              before you add product features.
+              Any future prediction should include the data window, assumptions, and
+              uncertainty rather than promise a result.
             </p>
           </article>
         </section>
