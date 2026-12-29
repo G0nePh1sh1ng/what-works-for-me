@@ -28,6 +28,39 @@ describe("the sample report", () => {
     }
   });
 
+  it("only says to keep going when recent training is inside the advice", () => {
+    for (const lever of ["sets", "rest"]) {
+      const card = report.cards.find(
+        (entry) => entry.isClear && entry.lever === lever,
+      )!;
+      const now = Number(card.now!.match(/[\d.]+/)![0]);
+      const [low, high] = [...card.action.matchAll(/\d+/g)].map(Number);
+      expect(card.action.startsWith("Keep doing")).toBe(now >= low && now <= high);
+    }
+  });
+
+  it("shows this lifter something to change", () => {
+    const clear = report.cards.filter((card) => card.isClear);
+    expect(clear.some((card) => card.action.startsWith("Try "))).toBe(true);
+  });
+
+  it("plots dots that add up to the headline gap", () => {
+    for (const { chart } of report.cards) {
+      const side = (isAbove: boolean) => {
+        const values = chart.points
+          .filter((point) => point.lever > chart.cut === isAbove)
+          .map((point) => point.outcome);
+        return values.reduce((total, value) => total + value, 0) / values.length;
+      };
+      const gap = chart.meanAbove - chart.meanBelow;
+      expect(Math.abs(side(true) - side(false) - gap)).toBeLessThan(0.1);
+    }
+  });
+
+  it("quotes the error rate for a log of this length", () => {
+    expect(report.odds).toEqual({ years: "two years", oneIn: 10 });
+  });
+
   it("puts every question in exactly one list", () => {
     const levers = 6;
     expect(report.cards.length + report.noEffect.length + report.unknown.length).toBe(
@@ -74,8 +107,8 @@ describe("thin histories", () => {
     const steady = reportFor(Array.from({ length: 60 }, (_, index) => index * 7));
     expect(steady.cards).toEqual([]);
     expect(
-      steady.unknown.find((item) => item.lever === "rest days before")?.note,
-    ).toMatch(/nearly always do the same: 7 days of rest/);
+      steady.unknown.find((item) => item.lever === "days since the last session")?.note,
+    ).toMatch(/nearly always do the same: sessions 7 days apart/);
   });
 });
 

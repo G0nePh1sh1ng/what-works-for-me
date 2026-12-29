@@ -1,5 +1,6 @@
 import type { Finding, LiftReport } from "./analyze";
 import { currentLevers } from "./current";
+import { CALIBRATION } from "./calibration";
 import type { LeverId } from "./levers";
 import { quantile } from "./stats";
 
@@ -47,7 +48,13 @@ export interface Report {
   lifts: string[];
   /** Separate questions asked, so the reader can judge the odds of a fluke. */
   asked: number;
+  /** How often clear findings were wrong on test lifters with a log about this long. */
+  odds: { years: string; oneIn: number };
 }
+
+const [, , TWO_YEARS, ONE_YEAR] = CALIBRATION;
+/** Halfway between the one-year and two-year test lifters. */
+const LONG_LOG_DAYS = 1.5 * 365;
 
 type Tested = Extract<Finding["test"], { status: "tested" }>;
 
@@ -55,7 +62,7 @@ export const LEVER_NAMES: Record<LeverId, string> = {
   sets: "weekly sets",
   days: "days per week",
   reps: "reps per set",
-  rest: "rest days before",
+  rest: "days since the last session",
   order: "place in the workout",
   hour: "time of day",
 };
@@ -80,6 +87,7 @@ export function explain(reports: LiftReport[]): Report {
     unknown: [],
     lifts: reports.map(({ history }) => shortName(history.title)),
     asked: 0,
+    odds: oddsFor(reports),
   };
 
   const strength = new Map<string, number>();
@@ -132,6 +140,18 @@ export function explain(reports: LiftReport[]): Report {
   return report;
 }
 
+function oddsFor(reports: LiftReport[]): Report["odds"] {
+  const days = reports.map(
+    ({ history: { sessions } }) => sessions.at(-1)!.day - sessions[0].day,
+  );
+  const isLong = Math.max(0, ...days) >= LONG_LOG_DAYS;
+  const { wrong } = isLong ? TWO_YEARS : ONE_YEAR;
+  return {
+    years: isLong ? "two years" : "one year",
+    oneIn: Math.round(100 / wrong!),
+  };
+}
+
 function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
   const { lever, kind } = finding;
   const name = shortName(lift.history.title);
@@ -145,7 +165,20 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
   const [near, far] = [Math.abs(test.low), Math.abs(test.high)].sort((a, b) => a - b);
   const now = currentLevers(lift.history)[lever];
   const isOnBetterSide = now !== undefined && now > test.cut === betterAbove;
-  const target = goodRange(test, betterAbove);
+  const [low, high] = goodRange(test, betterAbove);
+  const target = words.target(low, high);
+  // On the better side, but closer to the line than most of the better results were.
+  const isBorderline =
+    isOnBetterSide &&
+    lever !== "order" &&
+    (betterAbove ? now < roundFor(lever, low) : now > roundFor(lever, high));
+  const isPastRange =
+    isOnBetterSide &&
+    lever !== "order" &&
+    (betterAbove ? now > roundFor(lever, high) : now < roundFor(lever, low));
+  const place = isBorderline
+    ? "only just on the better side"
+    : `on the ${isOnBetterSide ? "better" : kind === "block" ? "slower" : "weaker"} side`;
   const isBlock = kind === "block";
   const [betterMean, worseMean] = betterAbove
     ? [test.meanAbove, test.meanBelow]
@@ -166,13 +199,11 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
       ? `It moved ${signed(betterMean)} a month ${better} (${betterCount} weeks), and ${signed(worseMean)} a month ${worse} (${worseCount} weeks).`
       : `It ran ${percent(gap)} higher ${better} (${betterCount} sessions) than ${worse} (${worseCount} sessions).`,
     range: `The gap is probably between ${percent(near)} and ${percent(far)}${isBlock ? " a month" : ""}.`,
-    now:
-      now === undefined
-        ? null
-        : `Lately: ${amount(lever, now)}${isOnBetterSide ? ", which is on the better side" : ""}.`,
-    action: isOnBetterSide
-      ? `Keep doing what you are doing: ${target}.`
-      : `Try ${target}${isBlock ? " for the next six weeks" : " next time"}.`,
+    now: now === undefined ? null : `Lately: ${amount(lever, now)}, which is ${place}.`,
+    action:
+      isOnBetterSide && !isBorderline
+        ? `Keep doing what you are doing: ${isPastRange ? amount(lever, now) : target}.`
+        : `Try ${target}${isBlock ? " for the next six weeks" : " next time"}.`,
     experiment: isBlock
       ? `To check it, spend six weeks ${better}, then six weeks ${worse}, and keep everything else the same. If the gap does not show up again, drop the idea.`
       : `To check it, alternate for eight sessions: one ${better}, the next ${worse}. Keep the sets and reps the same.`,
@@ -197,13 +228,17 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
   };
 
   /** Stays inside what this lifter has already done, never beyond it. */
-  function goodRange(result: Tested, above: boolean): string {
+  function goodRange(result: Tested, above: boolean): [number, number] {
     const side = result.points
       .map((point) => point.lever)
       .filter((value) => value > result.cut === above);
-    const [low, high] = [quantile(side, 0.2), quantile(side, 0.8)];
-    return words.target(low, high);
+    return [quantile(side, 0.2), quantile(side, 0.8)];
   }
+}
+
+/** The precision each lever is written with, so advice is checked as the reader sees it. */
+function roundFor(lever: LeverId, value: number): number {
+  return lever === "days" ? Math.round(value * 10) / 10 : Math.round(value);
 }
 
 interface Wording {
@@ -238,7 +273,8 @@ function wording(lever: LeverId, cut: number, muscle: string): Wording {
         belowShort: `${tidy(cut)} or fewer`,
         aboveShort: `More than ${tidy(cut)}`,
         axis: "Days a week with this lift, averaged over three weeks",
-        target: (low, high) => `doing it ${between(low, high)} days a week on average`,
+        target: (low, high) =>
+          `training it ${between(low, high)} days a week on average`,
       };
     case "reps":
       return {
@@ -252,14 +288,17 @@ function wording(lever: LeverId, cut: number, muscle: string): Wording {
       };
     case "rest": {
       const days = (value: number) => (value === 1 ? "1 day" : `${value} days`);
+      const apart = (low: number, high: number) =>
+        Math.round(low) === Math.round(high)
+          ? days(Math.round(low))
+          : `${Math.round(low)} to ${days(Math.round(high))}`;
       return {
-        below: `within ${days(cut)} of the last ${muscle} session`,
-        above: `after more than ${days(cut)} of rest`,
+        below: `within ${days(cut)} of your last ${muscle} session`,
+        above: `${cut + 1} or more days after your last ${muscle} session`,
         belowShort: `Within ${days(cut)}`,
         aboveShort: `After ${days(cut + 1)} or more`,
         axis: `Days since the last ${muscle} session`,
-        target: (low, high) =>
-          `leaving ${between(Math.round(low), Math.round(high))} days between ${muscle} sessions`,
+        target: (low, high) => `spacing ${muscle} sessions ${apart(low, high)} apart`,
       };
     }
     case "order": {
@@ -273,7 +312,7 @@ function wording(lever: LeverId, cut: number, muscle: string): Wording {
         belowShort: cut === 0 ? "First" : `First ${cut + 1}`,
         aboveShort: "Later",
         axis: "Place in the workout",
-        target: (low) => `doing it ${low <= cut ? place : later}`,
+        target: (low) => `having it ${low <= cut ? place : later}`,
       };
     }
     case "hour":
@@ -298,7 +337,7 @@ function caution(lever: LeverId): string | null {
     case "reps":
       return "Strength is estimated from reps and weight, and that estimate shifts a little with the rep range.";
     case "rest":
-      return "Longer rest also tends to follow certain days of your week, which could be part of it.";
+      return "Longer gaps also tend to fall on certain days of your week, which could be part of it.";
     case "order":
       return "This is mostly about being fresh. It says how strong you are that day, not how fast you grow.";
     case "hour":
@@ -330,7 +369,7 @@ function amount(lever: LeverId, value: number): string {
     case "reps":
       return `sets of about ${Math.round(value)} reps`;
     case "rest":
-      return `${tidy(value)} days of rest`;
+      return `sessions ${value === 1 ? "1 day" : `${tidy(value)} days`} apart`;
     case "order":
       return value === 0
         ? "first in the workout"

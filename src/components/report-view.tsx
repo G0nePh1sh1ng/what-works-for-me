@@ -29,8 +29,8 @@ export function ReportView({ report }: { report: Report }) {
           <p className="mt-2 max-w-2xl text-soft">
             We asked {report.asked} separate questions about {list(report.lifts)}.
             Asking that many means some patterns appear by luck, so these had to pass a
-            stricter bar. On test lifters, about one clear finding in ten was still
-            wrong.
+            stricter bar. On test lifters with about {report.odds.years} of training,
+            roughly one clear finding in {report.odds.oneIn} was still wrong.
           </p>
           <div className="mt-6 space-y-6">
             {clear.map((card) => (

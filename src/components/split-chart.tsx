@@ -85,7 +85,13 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
           aria-label={title}
           className="block touch-pan-y"
           height={HEIGHT}
-          onPointerLeave={() => setActive(null)}
+          onPointerDown={pick}
+          onPointerLeave={(event) => {
+            // Lifting a finger also counts as leaving, and a tapped value should stay.
+            if (event.pointerType === "mouse") {
+              setActive(null);
+            }
+          }}
           onPointerMove={pick}
           role="img"
           width="100%"
@@ -217,6 +223,10 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-soft">
+            Adjusted for the same things as the headline, such as your long-term trend
+            and changes in reps, so these differ from raw averages of your log.
+          </p>
         </div>
       </details>
     </figure>

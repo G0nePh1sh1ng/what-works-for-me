@@ -6,9 +6,10 @@ All code is in `src/lib/model`. The plain-language version is the `/method` page
 2. **Questions** (`levers.ts`):
    - Weekly sets, days per week and reps are judged weekly: strength over the next three weeks against the last three, in % a month. Controls: time, distance from the previous eight weeks, change in reps of the best set.
    - Rest days, order and hour are judged per session: strength against three sessions on each side, in %. Controls: reps and day offset. The neighbours' own treatment is subtracted, because otherwise they hide part of the effect.
-3. **Test** (`lever-test.ts`): up to nine cut points, each side at least 20% of the data. The best cut's score is compared with the best score at every circular shift of the calendar, which keeps the natural runs in both series. Below 5%, a Gumbel tail fitted to the shifted scores refines the p-value, limited to a tenfold stretch.
+3. **Test** (`lever-test.ts`): up to nine cut points, each side at least 20% of the data. The best cut's score is compared with the best score at every circular shift of the calendar, which keeps the natural runs in both series. Below 5%, a Gumbel tail fitted to the shifted scores refines the p-value, limited to a tenfold stretch. The plotted dots and the numbers table are partial residuals: controls and neighbour effects are removed, so they agree with the headline gap.
 4. **Ranges**: 90% moving-block bootstrap. Three-week averages recover about 70% of a slow effect, so the end of the range away from zero is divided by 0.7.
-5. **Verdict** (`analyze.ts`): clear is a Benjamini-Hochberg rate of 5% over all tests, with a range that excludes zero. A hint is p ≤ 0.02 alone. If two slow findings on a lift moved together (correlation 0.7 or more), only the stronger is reported.
+5. **Advice** (`explain.ts`): the suggested range is the middle 60% of the better side. "Keep doing" is only said when recent training is inside that range or beyond it, away from the cut.
+6. **Verdict** (`analyze.ts`): clear is a Benjamini-Hochberg rate of 5% over all tests, with a range that excludes zero. A hint is p ≤ 0.02 alone. If two slow findings on a lift moved together (correlation 0.7 or more), only the stronger is reported.
 
 ## Known limits
 

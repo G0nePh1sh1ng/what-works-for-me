@@ -15,7 +15,8 @@ export default function MethodPage() {
         </h1>
         <p className="text-lg">
           Six choices are checked for each of your six most logged lifts: weekly sets,
-          days per week, reps per set, rest days, place in the workout and time of day.
+          days per week, reps per set, days since that muscle was last trained, place in
+          the workout and time of day.
         </p>
 
         <h2>The comparison</h2>

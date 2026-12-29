@@ -40,7 +40,10 @@ export type LeverTest =
       /** Mean adjusted outcome on each side. */
       meanBelow: number;
       meanAbove: number;
-      /** Every observation after removing the controls, for plotting. */
+      /**
+       * Every observation as the comparison sees it, for plotting: the controls and the
+       * neighbours' own treatment are taken out, so the dots agree with the two means.
+       */
       points: Array<{ lever: number; outcome: number }>;
     };
 
@@ -99,6 +102,10 @@ export function testLever(
   );
   const countAbove = lever.filter((value) => value > best.cut).length;
   const meanBelow = average(outcome) - (best.effect * countAbove) / count;
+  const group = residual(
+    observations.map((entry) => treatment(entry, best.cut)),
+    basis,
+  );
   return {
     status: "tested",
     cut: best.cut,
@@ -112,7 +119,10 @@ export function testLever(
     meanAbove: meanBelow + best.effect,
     points: rest.map((value, index) => ({
       lever: lever[index],
-      outcome: value + average(outcome),
+      outcome:
+        meanBelow +
+        (lever[index] > best.cut ? best.effect : 0) +
+        (value - best.effect * group[index]),
     })),
   };
 }
