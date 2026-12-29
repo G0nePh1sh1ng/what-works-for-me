@@ -1,6 +1,16 @@
 import Link from "next/link";
 import type { FindingCard, Leftover, Report } from "@/lib/model/explain";
+import type { LeverId } from "@/lib/model/levers";
 import { SplitChart } from "./split-chart";
+
+const HABITS: Array<[LeverId, string]> = [
+  ["sets", "Weekly sets"],
+  ["days", "Days per week"],
+  ["reps", "Reps per set"],
+  ["rest", "Rest days"],
+  ["order", "Place in workout"],
+  ["hour", "Time of day"],
+];
 
 export function ReportView({ report }: { report: Report }) {
   const clear = report.cards.filter((card) => card.isClear);
@@ -8,7 +18,7 @@ export function ReportView({ report }: { report: Report }) {
 
   if (report.lifts.length === 0) {
     return (
-      <section className="sheet max-w-2xl">
+      <section className="max-w-2xl">
         <h2 className="text-2xl">Not enough history yet</h2>
         <p className="mt-3">
           A lift needs at least 20 logged sessions with weight before anything can be
@@ -21,71 +31,48 @@ export function ReportView({ report }: { report: Report }) {
 
   return (
     <>
-      <NextBlock clear={clear} hints={hints} unknown={report.unknown} />
+      <Plan clear={clear} hints={hints} unknown={report.unknown} />
 
       {clear.length > 0 ? (
-        <section className="mt-14">
-          <h2 className="text-3xl">What stood out clearly</h2>
-          <p className="mt-2 max-w-2xl text-soft">
-            We asked {report.asked} separate questions about {list(report.lifts)}.
-            Asking that many means some patterns appear by luck, so these had to pass a
-            stricter bar. On test lifters with about {report.odds.years} of training,
-            roughly one clear finding in {report.odds.oneIn} was still wrong.
+        <section className="mt-16">
+          <h2 className="text-3xl">Clear findings</h2>
+          <p className="mt-3 max-w-2xl">
+            We asked {report.asked} questions about {list(report.lifts)}. With that
+            many, some patterns turn up by luck, so these had to pass a stricter bar.
+            Even so, on simulated lifters with about {report.odds.years} of training,
+            roughly one clear finding in {report.odds.oneIn} was wrong.
           </p>
-          <div className="mt-6 space-y-6">
-            {clear.map((card) => (
-              <Card card={card} key={card.id} />
-            ))}
-          </div>
+          {clear.map((card) => (
+            <ClearFinding card={card} key={card.id} />
+          ))}
         </section>
       ) : null}
 
       {hints.length > 0 ? (
-        <section className="mt-14">
+        <section className="mt-20" id="hints">
           <h2 className="text-3xl">Hints that could be luck</h2>
-          <p className="mt-2 max-w-2xl text-soft">
-            Each looks real alone, but not after counting how many things we checked.
-            About one lifter in three gets a hint even when nothing is there. Test these
-            before you trust them.
+          <p className="mt-3 max-w-2xl">
+            These fell short of that stricter bar. About one lifter in three gets a hint
+            even when nothing is there, so test one before you trust it.
           </p>
-          <div className="mt-6 space-y-6">
-            {hints.map((card) => (
-              <Card card={card} key={card.id} />
-            ))}
-          </div>
+          {hints.map((card) => (
+            <Hint card={card} key={card.id} />
+          ))}
         </section>
       ) : null}
 
-      <section className="mt-14 grid gap-6 md:grid-cols-2">
-        <LeftoverList
-          empty="Every question had enough variety to test."
-          intro="Your log cannot answer these, and no amount of analysis will change that."
-          items={report.unknown}
-          title="What we can’t tell"
-        />
-        <LeftoverList
-          empty="Nothing landed here."
-          intro="You varied these and saw no reliable difference. Each note says how big an effect could still be hiding."
-          items={report.noEffect}
-          title="What showed no difference"
-        />
-      </section>
+      <AllAnswers report={report} />
 
-      <section className="mt-14 max-w-2xl">
-        <h2 className="text-2xl">Read this before you change anything</h2>
-        <ul className="mt-3 list-disc space-y-2 pl-5">
-          <li>
-            This shows what went together in your log. Sleep, food, stress and injuries
-            are not in it and could be the real reason.
-          </li>
-          <li>
-            Strength is estimated from the weight and reps you logged. Days you held
-            back look like weaker days.
-          </li>
-          <li>It describes you, so far. It says nothing about other lifters.</li>
-          <li>It is not medical advice. If something hurts, ask a professional.</li>
-        </ul>
-        <p className="mt-4">
+      <section className="mt-16 max-w-2xl">
+        <h2 className="text-2xl">Before you change anything</h2>
+        <p className="mt-3">
+          Your log has no record of sleep, food, stress or injuries, and any of them
+          could be the real reason behind a pattern here. Strength is estimated from the
+          weight and reps you logged, so days you held back look like weaker days.
+        </p>
+        <p className="mt-3">
+          The findings describe you so far and don’t carry over to other lifters. None
+          of this is medical advice. If something hurts, ask a professional.{" "}
           <Link className="text-link" href="/method">
             How the analysis works and how often it is wrong
           </Link>
@@ -95,7 +82,7 @@ export function ReportView({ report }: { report: Report }) {
   );
 }
 
-function NextBlock({
+function Plan({
   clear,
   hints,
   unknown,
@@ -105,103 +92,186 @@ function NextBlock({
   unknown: Leftover[];
 }) {
   const sameEveryTime = unknown.find((item) => item.canVary);
+  const changesFirst = [...clear].sort(
+    (left, right) => Number(right.isChange) - Number(left.isChange),
+  );
   return (
-    <section className="sheet">
-      <h2 className="text-2xl">Your next six weeks</h2>
+    <section className="band">
+      <h2 className="text-xl">Your next six weeks</h2>
       {clear.length > 0 ? (
-        <ul className="mt-4 space-y-3">
-          {clear.map((card) => (
-            <li className="text-lg" key={card.id}>
-              <strong className="first-letter:uppercase inline-block">
-                {card.lift}.
-              </strong>{" "}
-              {card.action}
-            </li>
+        <dl className="mt-6 space-y-8">
+          {changesFirst.map((card) => (
+            <div
+              className="grid gap-x-8 gap-y-1 md:grid-cols-[11rem_1fr]"
+              key={card.id}
+            >
+              <dt className="capitalize-first text-lg font-semibold md:pt-2">
+                {card.lift}
+              </dt>
+              <dd>
+                <p className="plan-line">{card.action}</p>
+                {card.now ? <p className="mt-2">{card.now}</p> : null}
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       ) : (
-        <p className="mt-3 max-w-2xl text-lg">
+        <p className="plan-line mt-4 max-w-3xl">
           Your log shows no strong reason to change your plan. Something may still
           matter by less than we can see, so one planned test is the best way to learn
           more.
         </p>
       )}
       {hints.length > 0 ? (
-        <p className="mt-5 max-w-2xl border-t border-rule pt-4">
-          <strong>Worth one test.</strong> {hints[0].headline}, maybe.{" "}
-          {hints[0].experiment}
+        <p className="mt-9 max-w-2xl md:ml-[13rem]">
+          If you want to run one test: {lowerFirst(hints[0].headline)}, but that could
+          be luck.{" "}
+          <a className="text-link" href="#hints">
+            How to test it
+          </a>
         </p>
       ) : sameEveryTime ? (
-        <p className="mt-5 max-w-2xl border-t border-rule pt-4">
-          <strong>Worth one test.</strong> Try varying {sameEveryTime.lever} for your{" "}
-          {sameEveryTime.lift} for a few weeks. You always do the same, so your log has
-          no answer yet.
+        <p className="mt-9 max-w-2xl md:ml-[13rem]">
+          If you want to run one test, vary {sameEveryTime.lever} for your{" "}
+          {sameEveryTime.lift} for a few weeks. You nearly always do the same, so your
+          log has no answer yet.
         </p>
       ) : null}
     </section>
   );
 }
 
-function Card({ card }: { card: FindingCard }) {
+function ClearFinding({ card }: { card: FindingCard }) {
   return (
-    <article className="sheet grid gap-6 md:grid-cols-[5fr_6fr] md:gap-10">
+    <article className="mt-12">
+      <h3 className="max-w-3xl text-2xl sm:text-[1.75rem]">{card.headline}</h3>
+      <div className="mt-5">
+        <SplitChart data={card.chart} title={`${card.headline}. ${card.evidence}`} />
+      </div>
+      <div className="mt-5 grid gap-x-12 gap-y-5 md:grid-cols-[7fr_5fr]">
+        <p>
+          {card.evidence} {card.range} {card.caution}
+        </p>
+        <div>
+          <h4 className="font-semibold">To test it</h4>
+          <p>{card.experiment}</p>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Hint({ card }: { card: FindingCard }) {
+  return (
+    <article className="mt-10 grid gap-x-12 gap-y-6 md:grid-cols-[5fr_6fr]">
       <div>
-        <h3 className="text-2xl">
-          <span className={card.isClear ? "marked" : ""}>{card.headline}</span>
-        </h3>
-        <p className="mt-4">{card.evidence}</p>
-        <p className="mt-3">{card.range}</p>
+        <h3 className="text-xl">{card.headline}</h3>
+        <p className="mt-3">
+          {card.evidence} {card.range} {card.caution}
+        </p>
         {card.now ? <p className="mt-3">{card.now}</p> : null}
-        <p className="mt-3 font-semibold">{card.action}</p>
-        {card.caution ? <p className="mt-3 text-soft">{card.caution}</p> : null}
-        <details className="mt-4">
-          <summary className="cursor-pointer font-semibold">
-            How to check it yourself
-          </summary>
-          <p className="mt-2">{card.experiment}</p>
-        </details>
+        <h4 className="mt-4 font-semibold">To test it</h4>
+        <p>{card.experiment}</p>
       </div>
       <SplitChart data={card.chart} title={`${card.headline}. ${card.evidence}`} />
     </article>
   );
 }
 
-function LeftoverList({
-  title,
-  intro,
-  items,
-  empty,
-}: {
-  title: string;
-  intro: string;
-  items: Leftover[];
-  empty: string;
-}) {
-  const byLift = Map.groupBy(items, (item) => item.lift);
+/** One cell for every lift and habit, so nothing that was asked goes unreported. */
+function AllAnswers({ report }: { report: Report }) {
+  const { cards, noEffect, unknown, lifts } = report;
+  const same = (lift: string, id: LeverId) => (item: Leftover) =>
+    item.lift === lift && item.id === id;
+
+  function answer(lift: string, id: LeverId) {
+    const card = cards.find((entry) => entry.lift === lift && entry.lever === id);
+    if (card) {
+      const { betterAbove, aboveLabel, belowLabel } = card.chart;
+      const side = betterAbove ? aboveLabel : belowLabel;
+      return card.isClear ? (
+        <strong className="text-better">Better: {lowerFirst(side)}</strong>
+      ) : (
+        <>Maybe better: {lowerFirst(side)}</>
+      );
+    }
+    const small = noEffect.find(same(lift, id));
+    return (
+      <span className="text-soft">
+        {(small ?? unknown.find(same(lift, id)))?.short}
+      </span>
+    );
+  }
+
   return (
-    <div className="sheet">
-      <h2 className="text-2xl">{title}</h2>
-      <p className="mt-2 text-soft">{items.length > 0 ? intro : empty}</p>
-      {[...byLift].map(([lift, entries]) => (
-        <details className="mt-3 border-t border-rule pt-3" key={lift}>
-          <summary className="cursor-pointer">
-            <strong className="first-letter:uppercase inline-block">{lift}</strong>:{" "}
-            {list(entries.map((entry) => entry.lever))}
-          </summary>
-          <ul className="mt-2 space-y-1.5 text-[0.95rem]">
-            {entries.map((entry) => (
-              <li key={entry.lever}>
-                <span className="font-semibold first-letter:uppercase inline-block">
-                  {entry.lever}.
-                </span>{" "}
-                {entry.note}
-              </li>
+    <section className="mt-20">
+      <h2 className="text-3xl">Every answer</h2>
+      <p className="mt-3 max-w-2xl">
+        “Under 1%” means you varied that habit and we saw no reliable difference. If it
+        matters for that lift, it is probably by less than the figure shown.
+      </p>
+      <table className="answers mt-6" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th role="columnheader" scope="col">
+              Lift
+            </th>
+            {HABITS.map(([id, name]) => (
+              <th key={id} role="columnheader" scope="col">
+                {name}
+              </th>
             ))}
-          </ul>
-        </details>
-      ))}
-    </div>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {lifts.map((lift) => (
+            <tr key={lift} role="row">
+              <th className="capitalize-first" role="rowheader" scope="row">
+                {lift}
+              </th>
+              {HABITS.map(([id, name]) => (
+                <td key={id} role="cell">
+                  <span aria-hidden="true" className="answers-label">
+                    {name}
+                  </span>
+                  <span>{answer(lift, id)}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {unknown.length > 0 ? (
+        <div className="mt-8 max-w-2xl">
+          <h3 className="text-xl">What your log can’t answer yet</h3>
+          {[...Map.groupBy(unknown, (item) => item.lift)].map(([lift, items]) => (
+            <details className="mt-3" key={lift} open={unknown.length <= 3}>
+              <summary>
+                <span className="capitalize-first font-semibold">{lift}</span>:{" "}
+                {list(items.map((item) => item.lever))}
+              </summary>
+              <ul className="mt-1 space-y-1">
+                {items.map((item) => (
+                  <li key={item.id}>
+                    {items.length > 1 ? `${upperFirst(item.lever)}: ` : ""}
+                    {item.note}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function upperFirst(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function list(items: string[]): string {

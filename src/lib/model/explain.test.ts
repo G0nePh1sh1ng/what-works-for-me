@@ -35,7 +35,8 @@ describe("the sample report", () => {
       )!;
       const now = Number(card.now!.match(/[\d.]+/)![0]);
       const [low, high] = [...card.action.matchAll(/\d+/g)].map(Number);
-      expect(card.action.startsWith("Keep doing")).toBe(now >= low && now <= high);
+      expect(card.isChange).toBe(now < low || now > high);
+      expect(card.action.startsWith("Try ")).toBe(card.isChange);
     }
   });
 

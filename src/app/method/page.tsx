@@ -59,7 +59,7 @@ export default function MethodPage() {
         </ul>
       </div>
 
-      <section className="sheet mt-10">
+      <section className="mt-12">
         <h2 className="text-2xl">Tested on lifters whose answers we know</h2>
         <p className="mt-3 max-w-2xl">
           We simulated {LIFTERS_PER_CASE} lifters for each row, hid known patterns in

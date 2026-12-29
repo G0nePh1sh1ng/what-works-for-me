@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "What Works for Me", template: "%s | What Works for Me" },
   description:
-    "Finds which training choices actually moved your lifts, from your own Hevy history, and says plainly what it cannot tell.",
+    "Checks your Hevy history for the training habits that went with better lifts, and shows what your log cannot answer.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

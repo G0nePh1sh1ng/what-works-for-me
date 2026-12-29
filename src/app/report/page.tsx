@@ -28,7 +28,7 @@ export default async function ReportPage() {
     <PageFrame>
       <h1 className="text-4xl sm:text-5xl">What works for you</h1>
       {typeof result === "string" ? (
-        <section className="sheet mt-8 max-w-2xl" role="alert">
+        <section className="mt-6 max-w-2xl" role="alert">
           <p>{result}</p>
           <Link className="button mt-5" href="/connect">
             Connect again

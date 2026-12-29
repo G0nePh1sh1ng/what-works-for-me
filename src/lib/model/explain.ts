@@ -9,6 +9,8 @@ export interface FindingCard {
   lift: string;
   lever: LeverId;
   isClear: boolean;
+  /** Recent training is not what the finding favours, so the advice is to change. */
+  isChange: boolean;
   headline: string;
   evidence: string;
   range: string;
@@ -29,13 +31,18 @@ export interface ChartData {
   aboveLabel: string;
   xLabel: string;
   yLabel: string;
+  /** What one dot stands for. */
+  unit: "weeks" | "sessions";
   /** Words for lever values that do not read well as numbers. */
   tickLabels: Record<number, string>;
 }
 
 export interface Leftover {
   lift: string;
+  id: LeverId;
   lever: string;
+  /** A few words for the table of all answers. */
+  short: string;
   note: string;
   /** The lifter could answer this by changing what they do. */
   canVary?: boolean;
@@ -95,10 +102,15 @@ export function explain(reports: LiftReport[]): Report {
     const name = shortName(lift.history.title);
     for (const finding of lift.findings) {
       const { test } = finding;
-      const entry = { lift: name, lever: LEVER_NAMES[finding.lever] };
+      const entry = {
+        lift: name,
+        id: finding.lever,
+        lever: LEVER_NAMES[finding.lever],
+      };
       if (test.status === "too_little") {
         report.unknown.push({
           ...entry,
+          short: finding.kind === "block" ? "Too few weeks" : "Too few sessions",
           note: `Needs ${test.need} usable ${finding.kind === "block" ? "weeks" : "sessions"}, has ${test.have}.`,
         });
         continue;
@@ -106,6 +118,7 @@ export function explain(reports: LiftReport[]): Report {
       if (test.status === "no_variety") {
         report.unknown.push({
           ...entry,
+          short: "Hardly varied",
           note: `You nearly always do the same: ${amount(finding.lever, test.typical)}. Vary it for a few weeks to find out.`,
           canVary: true,
         });
@@ -114,15 +127,18 @@ export function explain(reports: LiftReport[]): Report {
       report.asked += 1;
       if (finding.verdict === "none") {
         const most = Math.max(Math.abs(test.low), Math.abs(test.high));
+        const limit = `${percent(most)}${finding.kind === "block" ? " a month" : ""}`;
         report.noEffect.push({
           ...entry,
-          note: `If it matters, it is probably by less than ${percent(most)}${finding.kind === "block" ? " a month" : ""}.`,
+          short: `Under ${limit}`,
+          note: `If it matters, it is probably by less than ${limit}.`,
         });
         continue;
       }
       if (finding.tiedWith) {
         report.unknown.push({
           ...entry,
+          short: `Tied to ${LEVER_NAMES[finding.tiedWith]}`,
           note: `Moved in step with ${LEVER_NAMES[finding.tiedWith]}, so your log cannot separate the two.`,
         });
         continue;
@@ -161,6 +177,7 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
   const betterAbove = test.effect > 0;
   const better = betterAbove ? words.above : words.below;
   const worse = betterAbove ? words.below : words.above;
+  const worseShort = lowerFirst(betterAbove ? words.belowShort : words.aboveShort);
   const gap = Math.abs(test.effect);
   const [near, far] = [Math.abs(test.low), Math.abs(test.high)].sort((a, b) => a - b);
   const now = currentLevers(lift.history)[lever];
@@ -192,21 +209,22 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
     lift: name,
     lever,
     isClear: finding.verdict === "clear",
+    isChange: !isOnBetterSide || isBorderline,
     headline: isBlock
-      ? `Your ${name} grows faster ${better}`
-      : `Your ${name} is stronger ${better}`,
+      ? `Your ${name} grew faster ${better}`
+      : `Your ${name} was stronger ${better}`,
     evidence: isBlock
-      ? `It moved ${signed(betterMean)} a month ${better} (${betterCount} weeks), and ${signed(worseMean)} a month ${worse} (${worseCount} weeks).`
-      : `It ran ${percent(gap)} higher ${better} (${betterCount} sessions) than ${worse} (${worseCount} sessions).`,
-    range: `The gap is probably between ${percent(near)} and ${percent(far)}${isBlock ? " a month" : ""}.`,
-    now: now === undefined ? null : `Lately: ${amount(lever, now)}, which is ${place}.`,
+      ? `After those ${betterCount} weeks it moved ${signed(betterMean)} a month on average. After the ${worseCount} weeks with ${worseShort} it moved ${signed(worseMean)} a month.`
+      : `Those ${betterCount} sessions averaged ${percent(gap)} stronger than the ${worseCount} ${worseShort}.`,
+    range: `Allowing for noise, the real gap is probably between ${percent(near)} and ${percent(far)}${isBlock ? " a month" : ""}.`,
+    now: now === undefined ? null : `${lately(lever, now)}, ${place}.`,
     action:
       isOnBetterSide && !isBorderline
-        ? `Keep doing what you are doing: ${isPastRange ? amount(lever, now) : target}.`
-        : `Try ${target}${isBlock ? " for the next six weeks" : " next time"}.`,
+        ? keepTo(isPastRange ? amount(lever, now) : target)
+        : `Try ${target}.`,
     experiment: isBlock
-      ? `To check it, spend six weeks ${better}, then six weeks ${worse}, and keep everything else the same. If the gap does not show up again, drop the idea.`
-      : `To check it, alternate for eight sessions: one ${better}, the next ${worse}. Keep the sets and reps the same.`,
+      ? `Spend six weeks ${better}, then six weeks ${worse}, and keep everything else the same. If the gap does not come back, drop the idea.`
+      : `Alternate for eight sessions: one ${better}, the next ${worse}. Keep the sets and reps the same.`,
     caution: caution(lever),
     chart: {
       points: test.points,
@@ -218,8 +236,9 @@ function toCard(lift: LiftReport, finding: Finding, test: Tested): FindingCard {
       aboveLabel: words.aboveShort,
       xLabel: words.axis,
       yLabel: isBlock
-        ? "Change over the next weeks, % a month"
-        : "Strength that day, % vs nearby sessions",
+        ? "How strength moved over the next three weeks, % a month"
+        : "Strength that day, % above or below nearby sessions",
+      unit: isBlock ? "weeks" : "sessions",
       tickLabels: tickLabels(
         lever,
         test.points.map((point) => point.lever),
@@ -296,23 +315,28 @@ function wording(lever: LeverId, cut: number, muscle: string): Wording {
         below: `within ${days(cut)} of your last ${muscle} session`,
         above: `${cut + 1} or more days after your last ${muscle} session`,
         belowShort: `Within ${days(cut)}`,
-        aboveShort: `After ${days(cut + 1)} or more`,
+        aboveShort: `${days(cut + 1)} or more`,
         axis: `Days since the last ${muscle} session`,
         target: (low, high) => `spacing ${muscle} sessions ${apart(low, high)} apart`,
       };
     }
     case "order": {
       const place =
-        cut === 0 ? "first in the workout" : `in the first ${cut + 1} exercises`;
+        cut === 0
+          ? "as the first exercise"
+          : `as one of the first ${count(cut + 1)} exercises`;
       const later =
-        cut === 0 ? "later in the workout" : `after the first ${cut + 1} exercises`;
+        cut === 0
+          ? "later in the workout"
+          : `after the first ${count(cut + 1)} exercises`;
       return {
-        below: `when it comes ${place}`,
-        above: `when it comes ${later}`,
-        belowShort: cut === 0 ? "First" : `First ${cut + 1}`,
-        aboveShort: "Later",
+        below: place,
+        above: later,
+        belowShort:
+          cut === 0 ? "As the first exercise" : `In the first ${count(cut + 1)}`,
+        aboveShort: "Later in the workout",
         axis: "Place in the workout",
-        target: (low) => `having it ${low <= cut ? place : later}`,
+        target: (low) => `doing it ${low <= cut ? place : later}`,
       };
     }
     case "hour":
@@ -339,7 +363,7 @@ function caution(lever: LeverId): string | null {
     case "rest":
       return "Longer gaps also tend to fall on certain days of your week, which could be part of it.";
     case "order":
-      return "This is mostly about being fresh. It says how strong you are that day, not how fast you grow.";
+      return "How tired you are by that point in the workout could explain it. The gap is in strength on the day, and says nothing about how fast the lift grows.";
     case "hour":
       return "Time of day often travels with sleep, food and which day of the week it is.";
     case "days":
@@ -358,6 +382,36 @@ function tickLabels(lever: LeverId, values: number[]): Record<number, string> {
       return [value, lever === "hour" ? clock(value) : String(value + 1)];
     }),
   );
+}
+
+/** Opens a sentence about recent training. */
+function lately(lever: LeverId, value: number): string {
+  switch (lever) {
+    case "sets":
+    case "days":
+    case "reps":
+      return `Lately you have been doing ${amount(lever, value)}`;
+    case "rest":
+      return `Your recent sessions were ${value === 1 ? "1 day" : `${tidy(value)} days`} apart`;
+    case "order":
+      return `Lately it has been ${amount(lever, value)}`;
+    case "hour":
+      return `Lately you have been ${amount(lever, value)}`;
+  }
+}
+
+function keepTo(target: string): string {
+  return /^(spacing|training|doing|starting) /.test(target)
+    ? `Keep ${target}.`
+    : `Stay with ${target}.`;
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function count(value: number): string {
+  return ["zero", "one", "two", "three", "four", "five", "six"][value] ?? String(value);
 }
 
 function amount(lever: LeverId, value: number): string {
@@ -401,5 +455,5 @@ function percent(value: number): string {
 }
 
 function signed(value: number): string {
-  return `${value >= 0 ? "+" : "-"}${percent(Math.abs(value))}`;
+  return `${value >= 0 ? "+" : "−"}${percent(Math.abs(value))}`;
 }

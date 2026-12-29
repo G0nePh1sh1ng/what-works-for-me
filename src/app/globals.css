@@ -1,18 +1,17 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque/index.css";
-@import "@fontsource-variable/figtree/index.css";
+@import "@fontsource-variable/besley/index.css";
+@import "@fontsource-variable/libre-franklin/index.css";
 
+/* Two inks on white, like an old strength manual: black, and the green of a 10 kg plate. */
 @theme {
-  --font-sans: "Figtree Variable", system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Figtree Variable", sans-serif;
-  --color-paper: #eef2f7;
-  --color-sheet: #ffffff;
-  --color-ink: #16213a;
-  --color-soft: #52607a;
-  --color-rule: #cfd8e6;
-  --color-better: #2f5fd0;
-  --color-other: #c2571a;
-  --color-marker: #ffe27a;
+  --font-sans: "Libre Franklin Variable", "Franklin Gothic Medium", Arial, sans-serif;
+  --font-display: "Besley Variable", Rockwell, Georgia, serif;
+  --color-ink: #1a1a1a;
+  --color-soft: #595959;
+  --color-rule: #c9c9c9;
+  --color-better: #00713a;
+  --color-tint: #e0f0e6;
+  --color-other: #8c8c8c;
 }
 
 :root {
@@ -21,7 +20,7 @@
 
 body {
   min-height: 100vh;
-  background: var(--color-paper);
+  background: white;
   color: var(--color-ink);
   font-family: var(--font-sans);
   line-height: 1.55;
@@ -31,14 +30,18 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.12;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
   text-wrap: balance;
 }
 
 p {
   text-wrap: pretty;
+}
+
+summary {
+  cursor: pointer;
 }
 
 :focus-visible {
@@ -54,17 +57,34 @@ p {
     padding-inline: 1.25rem;
   }
 
-  .sheet {
-    border: 1px solid var(--color-rule);
-    border-radius: 0.75rem;
-    background: var(--color-sheet);
-    padding: 1.25rem;
+  /* Colour runs to the window edges while the text stays on the page grid. */
+  .band {
+    background: var(--color-better);
+    box-shadow: 0 0 0 100vmax var(--color-better);
+    clip-path: inset(0 -100vmax);
+    color: white;
+    padding-block: 2.5rem 2.75rem;
   }
 
-  @media (min-width: 40rem) {
-    .sheet {
-      padding: 1.75rem;
-    }
+  .band :focus-visible {
+    outline-color: white;
+  }
+
+  .plan-line {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+    font-weight: 550;
+    letter-spacing: -0.01em;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+
+  .capitalize-first {
+    display: inline-block;
+  }
+
+  .capitalize-first::first-letter {
+    text-transform: uppercase;
   }
 
   .button {
@@ -72,26 +92,29 @@ p {
     align-items: center;
     justify-content: center;
     min-height: 2.75rem;
-    padding: 0.5rem 1.15rem;
-    border: 1px solid var(--color-ink);
-    border-radius: 0.5rem;
-    background: var(--color-ink);
+    padding: 0.5rem 1.25rem;
+    border: 2px solid var(--color-better);
+    border-radius: 3px;
+    background: var(--color-better);
     color: white;
     font-weight: 600;
     cursor: pointer;
   }
 
   .button:hover {
-    background: #2a3a60;
+    border-color: #00552b;
+    background: #00552b;
   }
 
   .button-plain {
+    border-color: var(--color-ink);
     background: transparent;
     color: var(--color-ink);
   }
 
   .button-plain:hover {
-    background: white;
+    background: var(--color-ink);
+    color: white;
   }
 
   .text-link {
@@ -104,16 +127,8 @@ p {
     text-decoration-thickness: 2px;
   }
 
-  .marked {
-    background: linear-gradient(
-      transparent 58%,
-      var(--color-marker) 58% 94%,
-      transparent 94%
-    );
-    box-decoration-break: clone;
-  }
-
-  .plain-table {
+  .plain-table,
+  .answers {
     width: 100%;
     border-collapse: collapse;
     font-variant-numeric: tabular-nums;
@@ -128,6 +143,69 @@ p {
 
   .plain-table th {
     font-weight: 600;
+  }
+
+  @media (min-width: 48rem) {
+    .answers {
+      table-layout: fixed;
+    }
+  }
+
+  .answers :is(th, td) {
+    padding: 0.7rem 0.9rem 0.7rem 0;
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.35;
+  }
+
+  .answers th {
+    font-weight: 600;
+  }
+
+  .answers thead tr {
+    border-bottom: 2px solid var(--color-ink);
+  }
+
+  .answers tbody tr + tr {
+    border-top: 1px solid var(--color-rule);
+  }
+
+  .answers-label {
+    display: none;
+  }
+
+  /* On a phone each lift becomes its own short list instead of a sideways scroll. */
+  @media (max-width: 47.99rem) {
+    .answers :is(tbody, tr, th, td) {
+      display: block;
+    }
+
+    .answers thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .answers tbody tr {
+      padding-block: 0.9rem;
+    }
+
+    .answers tbody th {
+      padding: 0 0 0.3rem;
+      font-size: 1.1rem;
+    }
+
+    .answers td {
+      display: grid;
+      grid-template-columns: 9rem 1fr;
+      padding: 0.2rem 0;
+    }
+
+    .answers-label {
+      display: block;
+    }
   }
 
   .prose h2 {

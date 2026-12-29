@@ -56,7 +56,7 @@ export default async function ConnectPage({ searchParams }: PageProps<"/connect"
             </button>
           </form>
         ) : (
-          <div className="sheet mt-7">
+          <div className="mt-7 bg-tint p-5">
             <p>
               Hevy login is not switched on for this copy of the app. The sample report
               shows everything it does.

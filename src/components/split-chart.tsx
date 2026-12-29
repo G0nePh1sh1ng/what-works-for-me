@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChartData } from "@/lib/model/explain";
 
-const HEIGHT = 300;
-const EDGE = { top: 34, right: 12, bottom: 48, left: 46 };
+const HEIGHT = 290;
+const EDGE = { top: 10, right: 0, bottom: 26, left: 46 };
 /** Whole-number levers stack dots on top of each other, so they are spread a little. */
 const SPREAD = 0.34;
 
@@ -61,6 +61,9 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
       isBetter: data.betterAbove,
     },
   ];
+  const better = sides.find((side) => side.isBetter)!;
+  const count = (isAbove: boolean) =>
+    data.points.filter((point) => point.lever > data.cut === isAbove).length;
   const picked = active === null ? null : dots[active];
 
   function pick(event: React.PointerEvent<SVGSVGElement>) {
@@ -79,8 +82,20 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
 
   return (
     <figure>
-      <figcaption className="text-sm text-soft">{data.yLabel}</figcaption>
-      <div className="relative mt-1" ref={frame}>
+      <div className="flex justify-between gap-6 pl-[46px]">
+        {sides.map((side, index) => (
+          <p
+            className={`leading-snug ${index === 1 ? "text-right" : ""} ${side.isBetter ? "text-better" : "text-soft"}`}
+            key={side.label}
+          >
+            <strong className="block">{side.label}</strong>
+            <span className="text-sm">
+              {signed(side.mean)} on average, {count(index === 1)} {data.unit}
+            </span>
+          </p>
+        ))}
+      </div>
+      <div className="relative mt-3" ref={frame}>
         <svg
           aria-label={title}
           className="block touch-pan-y"
@@ -96,61 +111,51 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
           role="img"
           width="100%"
         >
+          <rect
+            className="fill-tint"
+            height={HEIGHT - EDGE.top - EDGE.bottom}
+            width={better.to - better.from}
+            x={better.from}
+            y={EDGE.top}
+          />
           {limit.ticks.map((tick) => (
             <g key={tick}>
               <line
-                stroke={tick === 0 ? "#8793aa" : "#e3e9f2"}
+                stroke="#1a1a1a"
+                strokeOpacity={tick === 0 ? 0.55 : 0.1}
                 x1={left}
                 x2={right}
                 y1={y(tick)}
                 y2={y(tick)}
               />
               <text
-                fill="#52607a"
-                fontSize={12}
+                className="fill-soft"
+                fontSize={13}
                 textAnchor="end"
                 x={left - 8}
                 y={y(tick) + 4}
               >
-                {tick > 0 ? `+${tick}` : tick}%
+                {tick > 0 ? `+${tick}` : String(tick).replace("-", "−")}%
               </text>
             </g>
           ))}
-          <line
-            stroke="#16213a"
-            strokeDasharray="4 4"
-            x1={split}
-            x2={split}
-            y1={EDGE.top - 6}
-            y2={HEIGHT - EDGE.bottom}
-          />
           {dots.map((dot, index) => (
             <circle
               cx={dot.cx}
               cy={dot.cy}
-              fill={dot.isBetter ? "#2f5fd0" : "#c2571a"}
-              fillOpacity={active === index ? 1 : 0.42}
+              className={dot.isBetter ? "fill-better" : "fill-other"}
+              fillOpacity={active === index ? 1 : 0.6}
               key={index}
               r={active === index ? 6 : 4}
-              stroke="#ffffff"
-              strokeWidth={1}
             />
           ))}
           {sides.map((side) => (
             <g key={side.label}>
               <line
-                stroke="#ffffff"
-                strokeWidth={7}
-                x1={side.from + 4}
-                x2={side.to - 4}
-                y1={y(side.mean)}
-                y2={y(side.mean)}
-              />
-              <line
-                stroke={side.isBetter ? "#2f5fd0" : "#c2571a"}
-                strokeWidth={3}
-                x1={side.from + 4}
-                x2={side.to - 4}
+                className={side.isBetter ? "stroke-better" : "stroke-soft"}
+                strokeWidth={4}
+                x1={side.from}
+                x2={side.to}
                 y1={y(side.mean)}
                 y2={y(side.mean)}
               />
@@ -158,8 +163,8 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
           ))}
           {ticksFor(levers, isWhole, width).map((tick) => (
             <text
-              fill="#52607a"
-              fontSize={12}
+              className="fill-soft"
+              fontSize={13}
               key={tick}
               textAnchor="middle"
               x={x(tick)}
@@ -168,19 +173,10 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
               {data.tickLabels[tick] ?? tick}
             </text>
           ))}
-          <text
-            fill="#52607a"
-            fontSize={12}
-            textAnchor="middle"
-            x={(left + right) / 2}
-            y={HEIGHT - 8}
-          >
-            {data.xLabel}
-          </text>
         </svg>
         {picked ? (
           <div
-            className="pointer-events-none absolute z-10 rounded-md bg-ink px-2.5 py-1.5 text-sm whitespace-nowrap text-white"
+            className="pointer-events-none absolute z-10 bg-ink px-2.5 py-1.5 text-sm whitespace-nowrap text-white"
             style={{
               left: Math.min(Math.max(picked.cx, 80), width - 80),
               top: picked.cy - 12,
@@ -191,19 +187,15 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
           </div>
         ) : null}
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {sides.map((side) => (
-          <li className="flex items-center gap-2" key={side.label}>
-            <span
-              aria-hidden="true"
-              className={`h-[3px] w-5 ${side.isBetter ? "bg-better" : "bg-other"}`}
-            />
-            {side.label}: average {signed(side.mean)}
-          </li>
-        ))}
-      </ul>
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-soft">Show the numbers</summary>
+      <p className="pl-[46px] text-center text-sm text-balance text-soft">
+        {data.xLabel}
+      </p>
+      <figcaption className="mt-2 text-sm text-soft">
+        Up and down: {lowerFirst(data.yLabel)}. Each dot is one {data.unit.slice(0, -1)}
+        .
+      </figcaption>
+      <details className="mt-1 text-sm">
+        <summary className="text-soft">Show the numbers</summary>
         <div className="mt-2 max-h-64 overflow-auto">
           <table className="plain-table">
             <thead>
@@ -233,8 +225,12 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
   );
 }
 
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
 function signed(value: number): string {
-  return `${value >= 0 ? "+" : "-"}${Math.abs(value).toFixed(1)}%`;
+  return `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}%`;
 }
 
 function niceLimit(values: number[]): { low: number; high: number; ticks: number[] } {

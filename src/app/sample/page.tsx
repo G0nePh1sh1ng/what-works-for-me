@@ -31,44 +31,40 @@ export default function SamplePage() {
   return (
     <PageFrame>
       <h1 className="text-4xl sm:text-5xl">A sample report</h1>
-      <p className="mt-4 mb-8 max-w-2xl text-lg">
-        This lifter is made up: two years of training with missed days, good weeks and
-        bad ones. We hid two real patterns in it, so you can judge whether the analysis
-        finds them. The answers are at the bottom.
+      <p className="mt-4 mb-10 max-w-2xl text-lg">
+        We made this lifter up: two years of training, with missed days and some bad
+        weeks. We also hid two real patterns in the log. Read the report, then{" "}
+        <a className="text-link" href="#answers">
+          check what it got right
+        </a>
+        .
       </p>
       <ReportView report={report} />
 
-      <section className="sheet mt-14">
-        <h2 className="text-2xl">The answers we hid</h2>
-        <dl className="mt-4 space-y-5">
+      <section className="mt-20" id="answers">
+        <h2 className="text-3xl">What we hid in this log</h2>
+        <div className="mt-5 max-w-4xl space-y-6">
           {answers.map(({ name, hidden, found, say }) => (
-            <div className="border-t border-rule pt-4" key={name}>
-              <dt className="font-semibold">{name}</dt>
-              <dd className="mt-2 grid gap-3 sm:grid-cols-2">
-                <p>
-                  <span className="block text-sm text-soft">What we hid</span>
-                  {hidden}
-                </p>
-                <p>
-                  <span className="block text-sm text-soft">What the report found</span>
-                  {found ? (
-                    <>
-                      {say(gapOf(found), found.chart.cut)}
-                      <span className="block text-sm text-soft">{found.range}</span>
-                    </>
-                  ) : (
-                    "Missed"
-                  )}
-                </p>
-              </dd>
+            <div key={name}>
+              <h3 className="text-xl">{name}</h3>
+              <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[11rem_1fr]">
+                <dt className="text-soft">Hidden in the log</dt>
+                <dd>{hidden}</dd>
+                <dt className="text-soft">Found by the report</dt>
+                <dd>
+                  {found
+                    ? `${say(gapOf(found), found.chart.cut)}. ${found.range}`
+                    : "Missed"}
+                </dd>
+              </dl>
             </div>
           ))}
-        </dl>
-        <p className="mt-5 max-w-2xl border-t border-rule pt-4">
-          Nothing else matters for this lifter. The report found {clear.length} clear
-          patterns
+        </div>
+        <p className="mt-7 max-w-2xl">
+          Nothing else matters for this lifter. The report gave {clear.length} clear
+          findings
           {hints.length > 0
-            ? `, and ${hints.length === 1 ? "one hint that is" : `${hints.length} hints that are`} pure luck. That is why hints are kept apart.`
+            ? `, and ${hints.length === 1 ? "one hint that is" : `${hints.length} hints that are`} pure luck.`
             : "."}
         </p>
         <p className="mt-3 max-w-2xl">
