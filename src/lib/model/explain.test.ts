@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { getSampleReport } from "@/lib/sample";
+import { analyze } from "./analyze";
+import { clock, explain, shortName } from "./explain";
+import { buildHistories } from "./history";
+
+const report = getSampleReport();
+
+describe("the sample report", () => {
+  it("finds both hidden patterns and calls nothing else clear", () => {
+    const clear = report.cards.filter((card) => card.isClear);
+    expect(clear.map((card) => `${card.lift}:${card.lever}`).sort()).toEqual([
+      "bench press:sets",
+      "squat:rest",
+    ]);
+    expect(clear.find((card) => card.lever === "rest")!.chart.betterAbove).toBe(true);
+    expect(clear.find((card) => card.lever === "sets")!.chart.betterAbove).toBe(false);
+  });
+
+  it("only suggests amounts this lifter has already done", () => {
+    const sets = report.cards.find((card) => card.lever === "sets")!;
+    const done = sets.chart.points.map((point) => point.lever);
+    const suggested = [...sets.action.matchAll(/\d+/g)].map(Number);
+    expect(suggested.length).toBeGreaterThan(0);
+    for (const amount of suggested) {
+      expect(amount).toBeGreaterThanOrEqual(Math.min(...done));
+      expect(amount).toBeLessThanOrEqual(sets.chart.cut);
+    }
+  });
+
+  it("puts every question in exactly one list", () => {
+    const levers = 6;
+    expect(report.cards.length + report.noEffect.length + report.unknown.length).toBe(
+      report.lifts.length * levers,
+    );
+  });
+
+  it("never writes a broken number", () => {
+    expect(JSON.stringify(report)).not.toMatch(/NaN|undefined|Infinity|null%/);
+  });
+});
+
+describe("thin histories", () => {
+  const session = (day: number, weight = 100) => ({
+    id: String(day),
+    title: "Day",
+    start_time: new Date(Date.UTC(2026, 0, 1 + day, 18)).toISOString(),
+    updated_at: "2026-01-01T00:00:00Z",
+    exercises: [
+      {
+        title: "Squat (Barbell)",
+        exercise_template_id: "squat",
+        sets: [{ type: "normal" as const, weight_kg: weight, reps: 5 }],
+      },
+    ],
+  });
+  const reportFor = (days: number[]) =>
+    explain(
+      analyze(
+        buildHistories(
+          days.map((day) => session(day, 100 + (day % 4))),
+          new Map(),
+          "UTC",
+        ),
+      ),
+    );
+
+  it("handles an empty log and a short one", () => {
+    expect(reportFor([]).lifts).toEqual([]);
+    expect(reportFor([0, 3, 7]).lifts).toEqual([]);
+  });
+
+  it("says so when the lifter always does the same thing", () => {
+    const steady = reportFor(Array.from({ length: 60 }, (_, index) => index * 7));
+    expect(steady.cards).toEqual([]);
+    expect(
+      steady.unknown.find((item) => item.lever === "rest days before")?.note,
+    ).toMatch(/nearly always do the same: 7 days of rest/);
+  });
+});
+
+describe("wording", () => {
+  it("reads clock hours and lift names naturally", () => {
+    expect([0, 9, 12, 18, 24].map(clock)).toEqual([
+      "12 am",
+      "9 am",
+      "12 pm",
+      "6 pm",
+      "12 am",
+    ]);
+    expect(shortName("Bench Press (Barbell)")).toBe("bench press");
+    expect(shortName("Chest Fly (Machine)")).toBe("chest fly (machine)");
+  });
+});

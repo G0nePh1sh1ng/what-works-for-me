@@ -1,124 +1,115 @@
 import "server-only";
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { getOAuthCallbackUrl, getOAuthConfiguration } from "./config";
 
-export interface OAuthTokenResponse {
+export interface HevyTokens {
   accessToken: string;
-  expiresAt?: number;
+  refreshToken: string;
+  expiresAt: number;
+}
+
+export interface HevyLogin extends HevyTokens {
+  userId: string;
+  username: string;
+}
+
+/** Hevy no longer accepts this connection, usually because the user removed it. */
+export class ConnectionEndedError extends Error {
+  constructor() {
+    super("Hevy has ended this connection.");
+    this.name = "ConnectionEndedError";
+  }
 }
 
 export function createOAuthState(): string {
   return randomUUID();
 }
 
-export function createPkceVerifier(): string {
-  return randomBytes(32).toString("base64url");
-}
-
-export function getAuthorizationUrl(state: string, codeVerifier?: string): URL {
+export function getAuthorizationUrl(state: string): URL {
   const configuration = getOAuthConfiguration();
   const url = new URL(configuration.authorizationUrl);
-
-  if (configuration.pkceEnabled && !codeVerifier) {
-    throw new Error("A PKCE verifier is required by the OAuth configuration.");
-  }
-
-  url.searchParams.set("response_type", "code");
   url.searchParams.set("client_id", configuration.clientId);
   url.searchParams.set("redirect_uri", getOAuthCallbackUrl(configuration).toString());
   url.searchParams.set("state", state);
-  url.searchParams.set("scope", configuration.scopes);
-  if (configuration.pkceEnabled && codeVerifier) {
-    url.searchParams.set("code_challenge", createPkceChallenge(codeVerifier));
-    url.searchParams.set("code_challenge_method", "S256");
-  }
-
   return url;
 }
 
-export async function exchangeAuthorizationCode(
-  code: string,
-  codeVerifier?: string,
-): Promise<OAuthTokenResponse> {
-  const configuration = getOAuthConfiguration();
-  const body = new URLSearchParams({
-    grant_type: "authorization_code",
-    code,
-    redirect_uri: getOAuthCallbackUrl(configuration).toString(),
-  });
-  const headers = new Headers({
-    "Content-Type": "application/x-www-form-urlencoded",
-    Accept: "application/json",
-  });
-
-  if (configuration.pkceEnabled) {
-    if (!codeVerifier) {
-      throw new Error("A PKCE verifier is required by the OAuth configuration.");
-    }
-    body.set("code_verifier", codeVerifier);
-  }
-
-  if (configuration.tokenAuthMethod === "client_secret_post") {
-    body.set("client_id", configuration.clientId);
-    body.set("client_secret", configuration.clientSecret);
-  } else {
-    const credentials = `${encodeURIComponent(configuration.clientId)}:${encodeURIComponent(configuration.clientSecret)}`;
-    headers.set(
-      "Authorization",
-      `Basic ${Buffer.from(credentials).toString("base64")}`,
-    );
-  }
-
-  const response = await fetch(configuration.tokenUrl, {
-    method: "POST",
-    headers,
-    body,
-    cache: "no-store",
-    signal: AbortSignal.timeout(15_000),
-  });
-
+export async function exchangeAuthorizationCode(code: string): Promise<HevyLogin> {
+  const response = await requestToken({ grant_type: "authorization_code", code });
   if (!response.ok) {
-    throw new Error(`OAuth token exchange failed with HTTP ${response.status}.`);
+    throw new Error(`Hevy rejected the sign-in code with HTTP ${response.status}.`);
   }
-
-  const tokenResponse: unknown = await response.json();
-  if (!isTokenResponse(tokenResponse)) {
-    throw new Error("OAuth token response is missing a valid bearer access token.");
+  const body = await readObject(response);
+  if (typeof body.user_id !== "string" || !body.user_id) {
+    throw new Error("Hevy's sign-in response did not include a user.");
   }
-
-  const expiresAt =
-    typeof tokenResponse.expires_in === "number"
-      ? Date.now() + tokenResponse.expires_in * 1000
-      : undefined;
-
   return {
-    accessToken: tokenResponse.access_token,
-    expiresAt,
+    ...parseTokens(body),
+    userId: body.user_id,
+    username: typeof body.username === "string" ? body.username : "",
   };
 }
 
-function createPkceChallenge(verifier: string): string {
-  return createHash("sha256").update(verifier).digest("base64url");
+/** Each refresh token works once. Save the result before using it. */
+export async function refreshTokens(refreshToken: string): Promise<HevyTokens> {
+  const response = await requestToken({
+    grant_type: "refresh_token",
+    refresh_token: refreshToken,
+  });
+  if (response.status === 400 || response.status === 401) {
+    const body = await readObject(response).catch(
+      () => ({}) as Record<string, unknown>,
+    );
+    // Our own bad credentials must never look like the user leaving.
+    if (body.error !== "invalid_client") {
+      throw new ConnectionEndedError();
+    }
+  }
+  if (!response.ok) {
+    throw new Error(`Hevy token refresh failed with HTTP ${response.status}.`);
+  }
+  return parseTokens(await readObject(response));
 }
 
-function isTokenResponse(value: unknown): value is {
-  access_token: string;
-  token_type: string;
-  expires_in?: number;
-} {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
+function requestToken(fields: Record<string, string>): Promise<Response> {
+  const configuration = getOAuthConfiguration();
+  return fetch(configuration.tokenUrl, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    },
+    body: new URLSearchParams({
+      ...fields,
+      client_id: configuration.clientId,
+      client_secret: configuration.clientSecret,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+}
 
-  const response = value as Record<string, unknown>;
-  return (
-    typeof response.access_token === "string" &&
-    response.access_token.length > 0 &&
-    typeof response.token_type === "string" &&
-    response.token_type.toLowerCase() === "bearer" &&
-    (response.expires_in === undefined ||
-      (typeof response.expires_in === "number" &&
-        Number.isFinite(response.expires_in) &&
-        response.expires_in > 0))
-  );
+async function readObject(response: Response): Promise<Record<string, unknown>> {
+  const body: unknown = await response.json();
+  if (typeof body !== "object" || body === null) {
+    throw new Error("Hevy returned an unreadable token response.");
+  }
+  return body as Record<string, unknown>;
+}
+
+function parseTokens(body: Record<string, unknown>): HevyTokens {
+  if (
+    typeof body.access_token !== "string" ||
+    !body.access_token ||
+    typeof body.refresh_token !== "string" ||
+    !body.refresh_token
+  ) {
+    throw new Error("Hevy's token response is missing a token.");
+  }
+  const seconds = typeof body.expires_in === "number" ? body.expires_in : 3600;
+  return {
+    accessToken: body.access_token,
+    refreshToken: body.refresh_token,
+    expiresAt: Date.now() + seconds * 1000,
+  };
 }

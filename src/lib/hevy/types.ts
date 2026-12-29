@@ -47,3 +47,9 @@ export interface WorkoutEventsSync {
   events: WorkoutEvent[];
   nextCursor: string;
 }
+
+export interface HevyExerciseTemplate {
+  id: string;
+  title: string;
+  primary_muscle_group: string;
+}

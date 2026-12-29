@@ -1,44 +1,33 @@
 import Link from "next/link";
 
-export function SiteHeader() {
-  return (
-    <header className="site-header">
-      <Link aria-label="Plateau Radar home" className="brand" href="/">
-        <span aria-hidden="true" className="brand-mark">
-          R
-        </span>
-        <span>PLATEAU RADAR</span>
-      </Link>
-      <nav aria-label="Main navigation" className="nav-links">
-        <Link className="optional-link" href="/dashboard">
-          Dashboard
-        </Link>
-        <Link className="optional-link" href="/privacy">
-          Privacy
-        </Link>
-        <Link href="/connect">Connect</Link>
-      </nav>
-    </header>
-  );
-}
-
-export function SiteFooter() {
-  return (
-    <footer className="site-footer">
-      <span>Built as a Hevy Labs starter. No Hevy branding or logos.</span>
-      <Link className="text-link" href="/privacy">
-        Privacy and data
-      </Link>
-    </footer>
-  );
-}
-
 export function PageFrame({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <SiteHeader />
-      {children}
-      <SiteFooter />
-    </>
+    <div className="flex min-h-screen flex-col">
+      <header className="shell flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-5">
+        <Link className="font-display text-lg font-bold tracking-tight" href="/">
+          What Works for Me
+        </Link>
+        <nav aria-label="Main" className="flex gap-5 text-[0.95rem]">
+          <Link className="hover:underline" href="/sample">
+            Sample
+          </Link>
+          <Link className="hover:underline" href="/method">
+            Method
+          </Link>
+          <Link className="hover:underline" href="/report">
+            My report
+          </Link>
+        </nav>
+      </header>
+      <main className="shell flex-1 pt-6 pb-20">{children}</main>
+      <footer className="shell flex flex-wrap justify-between gap-3 border-t border-rule py-6 text-sm text-soft">
+        <span>
+          An independent app that reads Hevy data. Not made or endorsed by Hevy.
+        </span>
+        <Link className="text-link" href="/privacy">
+          Privacy
+        </Link>
+      </footer>
+    </div>
   );
 }

@@ -1,26 +1,25 @@
 import { NextResponse } from "next/server";
-import { getOAuthConfiguration } from "@/lib/hevy/config";
-import {
-  createOAuthState,
-  createPkceVerifier,
-  getAuthorizationUrl,
-} from "@/lib/hevy/oauth";
-import { saveOAuthState } from "@/lib/hevy/session";
+import { getMissingOAuthConfiguration, isDemoMode } from "@/lib/hevy/config";
+import { createOAuthState, getAuthorizationUrl } from "@/lib/hevy/oauth";
+import { savePendingLogin } from "@/lib/hevy/session";
 
-export async function GET(request: Request) {
-  const requestOrigin = new URL(request.url).origin;
-  const configuration = getOAuthConfiguration();
-  if (requestOrigin !== configuration.appUrl.origin) {
-    return NextResponse.json(
-      { error: "Start OAuth from the origin configured in APP_URL." },
-      { status: 400 },
-    );
+/** A POST, so no link preview or prefetch can start a login. */
+export async function POST(request: Request) {
+  if (isDemoMode() || getMissingOAuthConfiguration().length > 0) {
+    return NextResponse.redirect(new URL("/connect", request.url), 303);
   }
-
+  const form = await request.formData();
   const state = createOAuthState();
-  const codeVerifier = configuration.pkceEnabled ? createPkceVerifier() : undefined;
-  const authorizationUrl = getAuthorizationUrl(state, codeVerifier);
-  await saveOAuthState(state, codeVerifier);
+  await savePendingLogin({ state, timeZone: validTimeZone(form.get("timeZone")) });
+  return NextResponse.redirect(getAuthorizationUrl(state), 303);
+}
 
-  return NextResponse.redirect(authorizationUrl);
+function validTimeZone(value: FormDataEntryValue | null): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: String(value),
+    }).resolvedOptions().timeZone;
+  } catch {
+    return "UTC";
+  }
 }

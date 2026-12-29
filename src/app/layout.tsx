@@ -1,12 +1,10 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: {
-    default: "What Works for Me | Insight",
-    template: "%s | What Works for Me",
-  },
-  description: "Personal training history analysis with lagged factors, effect sizes, confidence intervals, and clear limits.",
+  title: { default: "What Works for Me", template: "%s | What Works for Me" },
+  description:
+    "Finds which training choices actually moved your lifts, from your own Hevy history, and says plainly what it cannot tell.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -16,4 +14,3 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
-

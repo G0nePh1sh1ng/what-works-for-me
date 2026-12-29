@@ -1,58 +1,49 @@
 import type { Metadata } from "next";
 import { PageFrame } from "@/components/site-layout";
 
-export const metadata: Metadata = {
-  title: "Privacy",
-};
+export const metadata: Metadata = { title: "Privacy" };
 
 export default function PrivacyPage() {
   return (
     <PageFrame>
-      <main className="page-width content-page prose">
-        <p className="eyebrow">Privacy by default</p>
-        <h1>Your training data is personal.</h1>
-        <p className="content-intro">
-          This starter is intentionally conservative about data access and storage.
-          Replace this page with an accurate policy before inviting real users or
-          submitting a finished project.
+      <div className="prose max-w-2xl">
+        <h1 className="text-4xl sm:text-5xl">Privacy</h1>
+        <p className="text-lg">
+          There is no database. We read your workouts, make the report, and let the
+          workouts go.
         </p>
-
-        <h2>What this starter does</h2>
+        <h2>What is read from Hevy</h2>
         <p>
-          Demo mode uses fictional workout examples stored in the repository. It does
-          not need a Hevy account or transmit demo data to Hevy. When configured, the
-          server can exchange an OAuth authorization code and call the documented Hevy
-          API on behalf of the connected user.
+          Your workouts, and the exercise list so sets can be counted per muscle. Never
+          your body measurements, routines or profile.
         </p>
-
-        <h2>Credentials and tokens</h2>
+        <h2>What is kept, and for how long</h2>
+        <ul>
+          <li>
+            Your Hevy login, user ID and time zone, encrypted in a cookie in your own
+            browser, for up to 30 days.
+          </li>
+          <li>
+            Your finished report, in the server’s memory, for up to 15 minutes, so a
+            reload is quick. Your workouts are not kept.
+          </li>
+        </ul>
         <p>
-          OAuth secrets are read only by server code. Session tokens are encrypted with
-          an application key and stored in an HttpOnly, SameSite cookie; they are not
-          made available to browser JavaScript. Never commit environment files,
-          credentials, or tokens.
+          “Disconnect Hevy” on your report removes both right away. If you remove the
+          app inside Hevy, the login stops working at once.
         </p>
-
-        <h2>Data use and retention</h2>
+        <h2>What it is used for</h2>
         <p>
-          This scaffold has no database, analytics tracker, or webhook receiver. The
-          workout event sync utility returns data to its caller and does not persist it.
-          Before adding storage, document what is collected, why it is needed, how long
-          it is retained, and how users can disconnect and request deletion.
+          Your report, with your consent, and nothing else. It is not sold, shared, used
+          for ads, combined with other people’s data, used to train AI, or sent to an AI
+          service.
         </p>
+        <h2>Cookies</h2>
         <p>
-          Do not use Hevy user data to train AI models, sell user data, or process it
-          beyond the permissions and purposes allowed by Hevy&apos;s Developer Terms.
+          The login cookie above, and one that protects the sign-in step for ten
+          minutes. There is no tracking.
         </p>
-
-        <h2>Before launch</h2>
-        <p>
-          Confirm your integration complies with current Hevy Developer Terms,
-          applicable privacy law, and the Hevy Labs competition rules. Add a contact
-          method, retention period, and complete controller/processor disclosures before
-          going live.
-        </p>
-      </main>
+      </div>
     </PageFrame>
   );
 }

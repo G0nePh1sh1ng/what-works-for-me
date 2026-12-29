@@ -1,37 +1,22 @@
-﻿# What Works for Me product spec
+# What Works for Me product spec
 
-## Status
-Observational personal insights.
+**User:** a lifter with about nine months or more of logged training who wants to know what to change.
 
-## User
-TBD.
+**Flow:** connect Hevy, read the report, follow the next six weeks, or run one suggested test.
 
-## Core flow
-TBD.
+## Decisions
 
-## Must-have features
-- Model own history with time lags.
-- Analyze sets, frequency, rep range and rest days against lifts.
-- Show effect sizes with confidence intervals.
-- Apply minimum-data rules and disclose what cannot be proved.
-- Optional Garmin sleep data is a later idea.
+- Compare people only with themselves. Hevy's terms rule out statistics across users, and it answers the question better.
+- Every question ends in one of five answers: clear, hint, no difference seen, can't tell because it never varied or moved together, or not enough data.
+- Suggestions stay inside amounts the lifter has already done.
+- The sample lifter is simulated with hidden effects, and the page reveals them, so anyone can judge the analysis.
+- Plain statistics, no AI service. The answer is the same every time and no data leaves the server.
+- No database. The login is an encrypted cookie; the finished report stays in memory for up to 15 minutes.
 
-## Hevy data needed
-Exercises, workouts, sets, reps, load, dates and rest fields.
+## Hevy access
 
-## Privacy
-- Minimize collected and stored data.
-- Provide clear access, retention, disconnect and deletion behavior.
-- Do not sell or share Hevy training data outside stated purposes.
-- Use Hevy login and exact read/write permissions once confirmed.
+Scopes `read-workout` and `read-exercise` (muscle groups). Without the second, sets are counted per lift.
 
 ## Out of scope
-- App feature implementation in this scaffold.
-- Unknown OAuth URLs, scopes or rate limits.
-- Hevy writes unless the concept explicitly requires approval and they are added later.
 
-## Open questions
-- TBD.
-- Exact OAuth URLs and scopes: TBD.
-- Numeric rate limits: TBD.
-
+Writing to Hevy, body measurements, comparisons between people. Sleep data is a later idea.
