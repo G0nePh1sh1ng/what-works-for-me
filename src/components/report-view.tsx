@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { FindingCard, Leftover, Report } from "@/lib/model/explain";
 import type { LeverId } from "@/lib/model/levers";
+import { MIN_SESSIONS } from "@/lib/model/analyze";
 import { SplitChart } from "./split-chart";
 
 const HABITS: Array<[LeverId, string]> = [
@@ -21,10 +22,37 @@ export function ReportView({ report }: { report: Report }) {
       <section className="max-w-2xl">
         <h2 className="text-2xl">Not enough history yet</h2>
         <p className="mt-3">
-          A lift needs at least 20 logged sessions with weight before anything can be
-          said about it, and about nine months before slow effects such as weekly sets
-          can show up. Keep logging and come back.
+          A lift needs {MIN_SESSIONS} logged sessions with weight before we compare
+          anything. Below that, almost any pattern could be luck. Slow effects such as
+          weekly sets take about nine months.
         </p>
+        {report.progress.length > 0 ? (
+          <dl className="mt-8 space-y-4">
+            {report.progress.map(({ lift, sessions }) => (
+              <div key={lift}>
+                <div className="flex justify-between gap-4">
+                  <dt className="capitalize-first font-semibold">{lift}</dt>
+                  <dd className="text-soft">
+                    {sessions} of {MIN_SESSIONS} sessions
+                  </dd>
+                </div>
+                <div aria-hidden className="mt-1 h-2 bg-tint">
+                  <div
+                    className="h-full bg-better"
+                    style={{ width: `${Math.min(1, sessions / MIN_SESSIONS) * 100}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <p className="mt-8">
+          Until then, see what a full report looks like for a made-up lifter with two
+          years of training.
+        </p>
+        <Link className="button mt-4" href="/sample">
+          Read a sample report
+        </Link>
       </section>
     );
   }

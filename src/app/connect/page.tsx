@@ -47,6 +47,10 @@ export default async function ConnectPage({ searchParams }: PageProps<"/connect"
             Slow effects need about nine months of regular logging. More is better.
           </li>
           <li>No AI service sees your data. The report is plain statistics.</li>
+          <li>
+            Hevy also sends your username and profile picture. Neither is kept. You need
+            to be 16 or over.
+          </li>
         </ul>
         {isReady ? (
           <form action="/api/hevy/authorize" className="mt-7" method="post">

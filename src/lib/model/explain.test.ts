@@ -126,3 +126,21 @@ describe("wording", () => {
     expect(shortName("Chest Fly (Machine)")).toBe("chest fly (machine)");
   });
 });
+
+describe("a log that is too short", () => {
+  it("says how far along each lift is instead of guessing", () => {
+    const histories = [4, 9].map((count, index) => ({
+      id: String(index),
+      title: index ? "Squat (Barbell)" : "Bench Press (Barbell)",
+      muscle: "chest",
+      sessions: Array.from({ length: count }, () => ({}) as never),
+      muscleSets: new Map<number, number>(),
+    }));
+    const short = explain(analyze(histories), histories);
+    expect(short.lifts).toEqual([]);
+    expect(short.progress).toEqual([
+      { lift: "squat", sessions: 9 },
+      { lift: "bench press", sessions: 4 },
+    ]);
+  });
+});

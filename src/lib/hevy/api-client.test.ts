@@ -112,6 +112,21 @@ describe("Hevy workout events client", () => {
     });
   });
 
+  it("reads again once after a dropped connection, and after a server error", async () => {
+    const page = () => Response.json({ page: 1, page_count: 0, events: [] });
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }))
+      .mockResolvedValueOnce(page());
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(getWorkoutEventsPage("private-token")).resolves.toBeTruthy();
+
+    fetchMock.mockReset().mockRejectedValue(new TypeError("fetch failed"));
+    await expect(getWorkoutEventsPage("private-token")).rejects.toThrow("fetch failed");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("does not silently retry after the retry budget is exhausted", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(null, {

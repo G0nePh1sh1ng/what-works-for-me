@@ -6,7 +6,7 @@ import { savePendingLogin } from "@/lib/hevy/session";
 /** A POST, so no link preview or prefetch can start a login. */
 export async function POST(request: Request) {
   if (isDemoMode() || getMissingOAuthConfiguration().length > 0) {
-    return NextResponse.redirect(new URL("/connect", request.url), 303);
+    return new Response(null, { status: 303, headers: { Location: "/connect" } });
   }
   const form = await request.formData();
   const state = createOAuthState();

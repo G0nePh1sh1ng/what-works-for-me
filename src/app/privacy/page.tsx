@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Contact } from "@/components/contact";
 import { PageFrame } from "@/components/site-layout";
 
 export const metadata: Metadata = { title: "Privacy" };
@@ -29,14 +30,29 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
-          “Disconnect Hevy” on your report removes both right away. If you remove the
-          app inside Hevy, the login stops working at once.
+          “Disconnect Hevy” on your report deletes your login right away. A copy of the
+          report can stay in a server’s memory until its 15 minutes are up, and nobody
+          can open it without your login. If you remove the app inside Hevy, the login
+          stops working too.
         </p>
         <h2>What it is used for</h2>
         <p>
           Your report, with your consent, and nothing else. It is not sold, shared, used
           for ads, combined with other people’s data, used to train AI, or sent to an AI
           service.
+        </p>
+        <h2>Who else handles it</h2>
+        <p>
+          Vercel hosts the app, so requests pass through its servers, which can be
+          outside your country. It keeps a short log of requests, such as the time and
+          address of a page. Your workouts and report are never written to it.
+        </p>
+        <h2>Your rights</h2>
+        <p>
+          We use your data only because you agreed to it when you connected, and you can
+          withdraw that at any time by disconnecting. You can also ask for a copy, a
+          correction or deletion, or complain to your local data protection authority.
+          Write to <Contact />. This app is for people aged 16 or over.
         </p>
         <h2>Cookies</h2>
         <p>

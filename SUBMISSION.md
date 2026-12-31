@@ -6,7 +6,7 @@
 
 ## How to test
 
-1. Open the live link and choose "See a sample report". No account needed. The answers hidden in the sample are at the bottom of the page.
+1. Open the live link and choose "Read a sample report". No account needed. The answers hidden in the sample are at the bottom of the page.
 2. Open "Method" for the accuracy table.
 3. Choose "Check my log" and connect Hevy. It asks to read workouts and exercises and cannot change anything. A lift needs about 40 sessions for same-day answers and nine months for slow ones; with less, the report says so.
 
@@ -14,5 +14,5 @@
 
 - [ ] Live link
 - [ ] Hevy app created with `read-workout` and `read-exercise`, and review requested
-- [ ] Contact address added to the privacy page
+- [ ] `CONTACT_EMAIL` set, so the privacy page stops showing a placeholder
 - [x] Screenshots in `docs/screenshots/`

@@ -33,7 +33,7 @@ const HINT_P = 0.02;
 /** Above this, two levers rose and fell together too often to tell apart. */
 const TIED_CORRELATION = 0.7;
 export const MAX_LIFTS = 6;
-const MIN_SESSIONS = 20;
+export const MIN_SESSIONS = 20;
 
 export function analyze(histories: LiftHistory[]): LiftReport[] {
   const reports = histories

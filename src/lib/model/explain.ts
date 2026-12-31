@@ -1,4 +1,5 @@
 import type { Finding, LiftReport } from "./analyze";
+import type { LiftHistory } from "./history";
 import { currentLevers } from "./current";
 import { CALIBRATION } from "./calibration";
 import type { LeverId } from "./levers";
@@ -53,6 +54,8 @@ export interface Report {
   noEffect: Leftover[];
   unknown: Leftover[];
   lifts: string[];
+  /** The lifts with the most sessions, for a log that is still too short to test. */
+  progress: Array<{ lift: string; sessions: number }>;
   /** Separate questions asked, so the reader can judge the odds of a fluke. */
   asked: number;
   /** How often clear findings were wrong on test lifters with a log about this long. */
@@ -87,12 +90,19 @@ const MUSCLE_NAMES: Record<string, string> = {
   calves: "calf",
 };
 
-export function explain(reports: LiftReport[]): Report {
+export function explain(reports: LiftReport[], histories: LiftHistory[] = []): Report {
   const report: Report = {
     cards: [],
     noEffect: [],
     unknown: [],
     lifts: reports.map(({ history }) => shortName(history.title)),
+    progress: histories
+      .map(({ title, sessions }) => ({
+        lift: shortName(title),
+        sessions: sessions.length,
+      }))
+      .sort((left, right) => right.sessions - left.sessions)
+      .slice(0, 4),
     asked: 0,
     odds: oddsFor(reports),
   };

@@ -65,7 +65,12 @@ export default function MethodPage() {
           We simulated {LIFTERS_PER_CASE} lifters for each row, hid known patterns in
           their logs, and counted how often the report got it right.
         </p>
-        <div className="mt-5 overflow-x-auto">
+        <div
+          aria-label="How often findings were right"
+          className="mt-5 overflow-x-auto"
+          role="region"
+          tabIndex={0}
+        >
           <table className="plain-table min-w-[44rem]">
             <thead>
               <tr>

@@ -25,9 +25,27 @@ It was tested on 800 simulated lifters whose true answers are known. With nothin
 
 To try the login without credentials, run `node scripts/mock-hevy.mjs` and use the addresses it prints, with any text as the client ID and secret.
 
-## Hosting
+## Put it online (Vercel Hobby, free)
 
-No database or disk is needed, so any host that runs Next.js will do. Reading a long history can take 20 seconds or more, so allow requests that long.
+Vercel's free plan is for non-commercial use, and it does not deploy a private repository that belongs to a GitHub organization. Make the repository public, move it to a personal account, or pay for Pro.
+
+1. In Vercel, import the repository. Node 24 and every other build setting come from `package.json`.
+2. Add these under Settings, Environment Variables, for Production. Mark the secret ones as sensitive.
+
+| Variable                 | Value                                                                   |
+| ------------------------ | ----------------------------------------------------------------------- |
+| `DEMO_MODE`              | `false`                                                                 |
+| `APP_URL`                | The site's origin, such as `https://example.vercel.app`, with no path   |
+| `HEVY_CLIENT_ID`         | From the Hevy developer portal                                          |
+| `HEVY_CLIENT_SECRET`     | From the Hevy developer portal. Secret                                  |
+| `SESSION_ENCRYPTION_KEY` | A new key, not the one from your laptop. Secret                         |
+| `CONTACT_EMAIL`          | Shown on the privacy page. Until it is set the page shows a placeholder |
+
+Make a key with `node -p "crypto.randomBytes(32).toString('base64')"`. 3. In the Hevy developer portal, set the redirect address to `<APP_URL>/api/hevy/callback`. 4. Deploy, then open `<APP_URL>/api/health`. It answers `{"status":"ok"}` when every setting is there. 5. Connect your own Hevy account once, then disconnect.
+
+No database is needed. The report page may run for 300 seconds, the most the free plan allows. Finished reports stay in one server's memory for up to 15 minutes, so a reload that lands on another server reads Hevy again.
+
+A setting changed later only takes effect after a new deployment. Changing `SESSION_ENCRYPTION_KEY` signs everybody out.
 
 ## Checks
 

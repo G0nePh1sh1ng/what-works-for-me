@@ -18,7 +18,12 @@ export function SplitChart({ data, title }: { data: ChartData; title: string }) 
     if (!element) {
       return;
     }
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    const observer = new ResizeObserver(([entry]) => {
+      // A chart that is not laid out yet reports no width, and nothing fits in that.
+      if (entry.contentRect.width > 0) {
+        setWidth(entry.contentRect.width);
+      }
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);

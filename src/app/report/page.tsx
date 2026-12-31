@@ -12,14 +12,18 @@ import { getReport } from "@/lib/report";
 
 export const metadata: Metadata = { title: "My report" };
 
-export default async function ReportPage() {
+/** Vercel's longest allowed time on the free plan, for people with years of workouts. */
+export const maxDuration = 300;
+
+export default async function ReportPage({ searchParams }: PageProps<"/report">) {
   await connection();
   const isReady = !isDemoMode() && getMissingOAuthConfiguration().length === 0;
   const session = isReady ? await getSession() : null;
   if (!session) {
     redirect("/connect");
   }
-  if (isExpiring(session)) {
+  // "fresh" means the login was renewed a moment ago, so short logins cannot loop.
+  if (isExpiring(session) && !(await searchParams).fresh) {
     redirect("/api/hevy/refresh");
   }
   const result = await load(session);
@@ -44,7 +48,8 @@ export default async function ReportPage() {
           Disconnect Hevy
         </button>
         <p className="mt-2 text-sm text-soft">
-          Removes your login and this report from the app right away.
+          Deletes your login right away. Any copy of this report in our server’s memory
+          is gone within 15 minutes.
         </p>
       </form>
     </PageFrame>

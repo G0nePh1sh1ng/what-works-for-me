@@ -35,9 +35,8 @@ export async function getReport(session: Session): Promise<Report> {
     return saved.report;
   }
   const { workouts, exercises } = await readTraining(session.accessToken);
-  const report = explain(
-    analyze(buildHistories(workouts, exercises, session.timeZone)),
-  );
+  const histories = buildHistories(workouts, exercises, session.timeZone);
+  const report = explain(analyze(histories), histories);
   recent.set(session.userId, {
     report,
     timeZone: session.timeZone,

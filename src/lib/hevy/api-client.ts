@@ -124,14 +124,24 @@ async function requestJson<T>(url: URL, accessToken: string): Promise<T> {
   let retries = 0;
 
   while (true) {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "application/json",
-        Authorization: `Bearer ${accessToken}`,
-      },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      // A dropped or very slow connection. Reading again is safe, once.
+      if (retries > 0) {
+        throw error;
+      }
+      retries += 1;
+      continue;
+    }
 
     if (response.ok) {
       return (await response.json()) as T;
@@ -141,7 +151,7 @@ async function requestJson<T>(url: URL, accessToken: string): Promise<T> {
     // straight away would only fail again.
     const retryAfter = response.headers.get("retry-after");
     const canRetry =
-      response.status === 503 || (response.status === 429 && retryAfter !== null);
+      response.status >= 500 || (response.status === 429 && retryAfter !== null);
     if (canRetry && retries < DEFAULT_MAX_RETRIES) {
       await delay(getRetryDelay(retryAfter, retries));
       retries += 1;
