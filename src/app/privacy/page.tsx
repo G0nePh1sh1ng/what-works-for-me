@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           We use your data only because you agreed to it when you connected, and you can
           withdraw that at any time by disconnecting. You can also ask for a copy, a
           correction or deletion, or complain to your local data protection authority.
-          Write to <Contact />. This app is for people aged 16 or over.
+          <Contact /> This app is for people aged 16 or over.
         </p>
         <h2>Cookies</h2>
         <p>

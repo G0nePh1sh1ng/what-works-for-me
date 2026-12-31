@@ -32,14 +32,14 @@ Vercel's free plan is for non-commercial use, and it does not deploy a private r
 1. In Vercel, import the repository. Node 24 and every other build setting come from `package.json`.
 2. Add these under Settings, Environment Variables, for Production. Mark the secret ones as sensitive.
 
-| Variable                 | Value                                                                   |
-| ------------------------ | ----------------------------------------------------------------------- |
-| `DEMO_MODE`              | `false`                                                                 |
-| `APP_URL`                | The site's origin, such as `https://example.vercel.app`, with no path   |
-| `HEVY_CLIENT_ID`         | From the Hevy developer portal                                          |
-| `HEVY_CLIENT_SECRET`     | From the Hevy developer portal. Secret                                  |
-| `SESSION_ENCRYPTION_KEY` | A new key, not the one from your laptop. Secret                         |
-| `CONTACT_EMAIL`          | Shown on the privacy page. Until it is set the page shows a placeholder |
+| Variable                 | Value                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `DEMO_MODE`              | `false`                                                                      |
+| `APP_URL`                | The site's origin, such as `https://example.vercel.app`, with no path        |
+| `HEVY_CLIENT_ID`         | From the Hevy developer portal                                               |
+| `HEVY_CLIENT_SECRET`     | From the Hevy developer portal. Secret                                       |
+| `SESSION_ENCRYPTION_KEY` | A new key, not the one from your laptop. Secret                              |
+| `CONTACT_EMAIL`          | Optional. Shown on the privacy page, which links to GitHub Issues without it |
 
 Make a key with `node -p "crypto.randomBytes(32).toString('base64')"`. 3. In the Hevy developer portal, set the redirect address to `<APP_URL>/api/hevy/callback`. 4. Deploy, then open `<APP_URL>/api/health`. It answers `{"status":"ok"}` when every setting is there. 5. Connect your own Hevy account once, then disconnect.
 

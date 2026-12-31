@@ -14,5 +14,5 @@
 
 - [ ] Live link
 - [ ] Hevy app created with `read-workout` and `read-exercise`, and review requested
-- [ ] `CONTACT_EMAIL` set, so the privacy page stops showing a placeholder
+- [ ] Contact on the privacy page works: GitHub Issues, or `CONTACT_EMAIL` if set
 - [x] Screenshots in `docs/screenshots/`
